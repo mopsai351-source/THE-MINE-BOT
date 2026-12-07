@@ -1,1 +1,714 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a111c">
+<title>THE MINE</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0a111c;
+  --panel: #152131;
+  --muted: #9aabc0;
+  --green: #35d07f;
+  --gold: #ffc857;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 16px 14px calc(92px + env(safe-area-inset-bottom));
+  font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  background: radial-gradient(ellipse at top, #1a3048, transparent 55%), var(--bg);
+  color: #f4f7fb;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 900;
+  font-size: 23px;
+  margin: 8px 0 20px;
+}
+
+.logo span {
+  color: var(--green);
+}
+
+.card {
+  background: linear-gradient(145deg, #19283a, #111b29);
+  border: 1px solid #2a3e55;
+  border-radius: 17px;
+  padding: 16px;
+  margin: 12px 0;
+}
+
+h2 {
+  font-size: 22px;
+}
+
+h3 {
+  margin: 0 0 12px;
+}
+
+.muted,
+.small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.balance {
+  font-size: 32px;
+  color: var(--gold);
+  font-weight: 900;
+  margin: 10px 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+.stat {
+  padding: 12px;
+  background: #1c2c40;
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.stat b {
+  display: block;
+  color: white;
+  font-size: 20px;
+  margin-top: 5px;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  border: 0;
+  border-radius: 12px;
+  padding: 13px;
+  color: white;
+  background: #285b91;
+  font-weight: 800;
+  width: 100%;
+  margin: 5px 0;
+}
+
+button.green {
+  background: #16834d;
+}
+
+button.gold {
+  background: #93631c;
+}
+
+button:disabled {
+  opacity: .45;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #49627e;
+  border-radius: 11px;
+  background: #0c1624;
+  color: white;
+  margin: 7px 0 12px;
+  font-size: 16px;
+}
+
+.nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  background: #101b2aee;
+  padding: 7px 3px calc(7px + env(safe-area-inset-bottom));
+  border-top: 1px solid #2a3d53;
+}
+
+.nav button {
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  padding: 8px 1px;
+  margin: 0;
+}
+
+.nav button.active {
+  color: var(--green);
+  background: #35d07f12;
+}
+
+.page {
+  display: none;
+}
+
+.page.active {
+  display: block;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.case {
+  background: #1c2c40;
+  border: 1px solid #43566d;
+  border-radius: 13px;
+  padding: 12px;
+  margin: 8px 0;
+}
+
+#notice {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #b8c9dc;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">THE <span>MINE</span></div>
+  <div id="role" class="small">Игрок</div>
+</header>
+
+<div class="card">
+  <div class="small" id="update">Обновление: загрузка…</div>
+  <div id="notice"></div>
+</div>
+
+<main>
+
+<section id="home" class="page active">
+  <h2>⛏️ Главная</h2>
+
+  <div class="card">
+    <div class="small">БАЛАНС</div>
+    <div id="balance" class="balance">0 🪙</div>
+    <div id="stats" class="grid"></div>
+  </div>
+</section>
+
+<section id="mine" class="page">
+  <h2>⛏️ Шахта</h2>
+
+  <div class="card">
+    <p class="muted">
+      Одна добыча раз в 15 секунд.
+      Инвентарь: максимум 25 руды.
+    </p>
+
+    <button id="mineBtn" class="green">
+      ⛏️ Добывать
+    </button>
+
+    <p id="mineResult"></p>
+
+    <button id="sellBtn" class="gold">
+      🏪 Продать всю руду
+    </button>
+
+    <p id="sellResult"></p>
+  </div>
+</section>
+
+<section id="cases" class="page">
+  <h2>📦 Кейсы</h2>
+  <div id="caseList"></div>
+  <p id="caseResult"></p>
+</section>
+
+<section id="profile" class="page">
+  <h2>👤 Профиль</h2>
+
+  <div class="card" id="profileData">
+    Загрузка…
+  </div>
+
+  <div class="card">
+    <h3>🎟️ Промокод</h3>
+    <input id="promo" placeholder="Промокод">
+
+    <button id="promoBtn" class="green">
+      Активировать
+    </button>
+  </div>
+</section>
+
+<section id="admin" class="page">
+  <h2>👑 Owner</h2>
+
+  <div id="adminOnly" class="hidden">
+
+    <div class="card">
+      <h3>🍀 Удача</h3>
+
+      <select id="luck">
+        <option>1</option>
+        <option>2</option>
+        <option>3</option>
+        <option>6</option>
+        <option>10</option>
+        <option>16</option>
+      </select>
+
+      <input
+        id="luckMinutes"
+        type="number"
+        min="1"
+        value="30"
+        placeholder="Минуты"
+      >
+
+      <button id="luckBtn">Включить</button>
+      <button id="luckOff" class="gold">Выключить</button>
+    </div>
+
+    <div class="card">
+      <h3>📢 Рассылка</h3>
+
+      <textarea
+        id="broadcast"
+        placeholder="Сообщение"
+      ></textarea>
+
+      <button id="broadcastBtn">
+        Сохранить сообщение
+      </button>
+    </div>
+
+    <div class="card">
+      <h3>🎟️ Промокод</h3>
+
+      <input id="newCode" placeholder="Код">
+
+      <input
+        id="reward"
+        type="number"
+        min="0"
+        placeholder="Монеты"
+      >
+
+      <input
+        id="uses"
+        type="number"
+        min="1"
+        value="1"
+        placeholder="Макс. активаций"
+      >
+
+      <button id="createPromo">Создать</button>
+    </div>
+
+    <div class="card">
+      <h3>⏳ Обновление</h3>
+
+      <input
+        id="updateText"
+        placeholder="Текст обновления"
+      >
+
+      <input
+        id="updateDate"
+        type="datetime-local"
+      >
+
+      <button id="saveUpdate">Сохранить</button>
+    </div>
+
+    <div class="card">
+      <h3>🎁 Выдать ресурс</h3>
+
+      <input
+        id="target"
+        type="number"
+        placeholder="Telegram ID (пусто = себе)"
+      >
+
+      <select id="grantType">
+        <option value="stone">Камень</option>
+        <option value="coal">Уголь</option>
+        <option value="iron">Железо</option>
+        <option value="gold">Золото</option>
+        <option value="diamond">Алмаз</option>
+        <option value="ordinary">Обычный кейс</option>
+        <option value="unusual">Необычный кейс</option>
+        <option value="epic">Эпический кейс</option>
+        <option value="legendary">Легендарный кейс</option>
+        <option value="mythic">Мифический кейс</option>
+      </select>
+
+      <input
+        id="grantAmount"
+        type="number"
+        min="1"
+        value="1"
+      >
+
+      <button id="grantBtn">Выдать</button>
+    </div>
+
+    <div class="card">
+      <h3>👹 Монстр</h3>
+
+      <button id="monsterBtn">
+        Призвать монстра (25 HP)
+      </button>
+
+      <button id="hitBtn">
+        Ударить
+      </button>
+
+      <div id="monsterInfo"></div>
+    </div>
+
+  </div>
+
+  <p id="adminMessage"></p>
+</section>
+
+</main>
+
+<nav class="nav">
+  <button data-page="home" class="active">🏠<br>Главная</button>
+  <button data-page="mine">⛏️<br>Шахта</button>
+  <button data-page="cases">📦<br>Кейсы</button>
+  <button data-page="profile">👤<br>Профиль</button>
+  <button data-page="admin">👑<br>Owner</button>
+</nav>
+
+<script>
+"use strict";
+
+const API = "https://YOUR-RENDER-SERVICE.onrender.com";
+
+const tg = window.Telegram?.WebApp;
+
+tg?.ready();
+tg?.expand();
+
+const $ = id => document.getElementById(id);
+
+let initData = tg?.initData || "";
+let user = null;
+let player = null;
+
+const ores = [
+  "stone",
+  "coal",
+  "iron",
+  "gold",
+  "diamond"
+];
+
+const oreNames = {
+  stone: "🪨 Камень",
+  coal: "⚫ Уголь",
+  iron: "⛓️ Железо",
+  gold: "🟡 Золото",
+  diamond: "💎 Алмаз"
+};
+
+async function api(path, body) {
+  if (!initData) {
+    throw Error("Открой Mini App внутри Telegram.");
+  }
+
+  const response = await fetch(API + path, {
+    method: body ? "POST" : "GET",
+
+    headers: {
+      "Content-Type": "application/json",
+      "X-Telegram-Init-Data": initData
+    },
+
+    body: body
+      ? JSON.stringify(body)
+      : undefined
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw Error(data.detail || "Ошибка сервера");
+  }
+
+  return data;
+}
+
+function message(text) {
+  $("notice").textContent = text;
+}
+
+function render() {
+  if (!player) return;
+
+  $("balance").textContent =
+    (player.coins || 0) + " 🪙";
+
+  $("stats").innerHTML =
+    ores.map(key => `
+      <div class="stat">
+        ${oreNames[key]}
+        <b>${player[key] || 0}</b>
+      </div>
+    `).join("") +
+
+    `
+      <div class="stat">
+        ⛏️ Всего добыто
+        <b>${player.total_mined || 0}</b>
+      </div>
+    `;
+
+  $("profileData").textContent =
+    `ID: ${user.id}
+Имя: ${user.first_name}
+Монеты: ${player.coins || 0}
+${ores.map(key =>
+  oreNames[key] + ": " + (player[key] || 0)
+).join("\n")}`;
+
+  $("role").textContent =
+    user.is_owner ? "👑 Owner" : "Игрок";
+
+  $("adminOnly").classList.toggle(
+    "hidden",
+    !user.is_owner
+  );
+}
+
+async function refresh() {
+  const data = await api("/api/bootstrap");
+
+  user = data.user;
+  player = data.player;
+
+  render();
+
+  $("update").textContent =
+    "Обновление: " +
+    (data.update_text || "не запланировано");
+
+  if (data.monster?.active) {
+    $("monsterInfo").textContent =
+      `Монстр: ${data.monster.hp}/${data.monster.max_hp} HP`;
+  }
+}
+
+async function run(callback) {
+  try {
+    await callback();
+  } catch (error) {
+    message(error.message);
+  }
+}
+
+/* Навигация */
+
+document.querySelectorAll(".nav button").forEach(button => {
+  button.onclick = () => {
+    document.querySelectorAll(".page").forEach(page => {
+      page.classList.remove("active");
+    });
+
+    $(button.dataset.page).classList.add("active");
+
+    document.querySelectorAll(".nav button").forEach(item => {
+      item.classList.toggle("active", item === button);
+    });
+  };
+});
+
+/* Добыча */
+
+$("mineBtn").onclick = () => run(async () => {
+  const data = await api("/api/mine", {});
+
+  player = data.player;
+
+  render();
+
+  $("mineResult").textContent =
+    `Добыто: ${oreNames[data.ore]} × ${data.amount}`;
+});
+
+/* Продажа */
+
+$("sellBtn").onclick = () => run(async () => {
+  const data = await api("/api/sell", {});
+
+  player = data.player;
+
+  render();
+
+  $("sellResult").textContent =
+    `Продано! Получено ${data.earned} монет.`;
+});
+
+/* Промокод */
+
+$("promoBtn").onclick = () => run(async () => {
+  const data = await api("/api/redeem-promo", {
+    code: $("promo").value
+  });
+
+  $("promo").value = "";
+
+  await refresh();
+
+  message(
+    "Промокод активирован. Награда: " +
+    data.reward_coins
+  );
+});
+
+/* Удача */
+
+$("luckBtn").onclick = () => run(async () => {
+  await api("/api/admin/luck", {
+    multiplier: Number($("luck").value),
+    minutes: Number($("luckMinutes").value)
+  });
+
+  message("Удача включена");
+});
+
+$("luckOff").onclick = () => run(async () => {
+  await api("/api/admin/luck-off", {});
+
+  message("Удача выключена");
+});
+
+/* Рассылка */
+
+$("broadcastBtn").onclick = () => run(async () => {
+  await api("/api/admin/broadcast", {
+    message: $("broadcast").value
+  });
+
+  message(
+    "Сообщение сохранено в базе. " +
+    "Для реальной доставки всем игрокам нужен Telegram worker."
+  );
+});
+
+/* Создание промокода */
+
+$("createPromo").onclick = () => run(async () => {
+  await api("/api/admin/promo", {
+    code: $("newCode").value,
+    reward_coins: Number($("reward").value),
+    max_uses: Number($("uses").value)
+  });
+
+  message("Промокод создан");
+});
+
+/* Обновление */
+
+$("saveUpdate").onclick = () => run(async () => {
+  const timestamp = $("updateDate").value
+    ? new Date($("updateDate").value).toISOString()
+    : null;
+
+  await api("/api/admin/update", {
+    text: $("updateText").value,
+    timestamp
+  });
+
+  await refresh();
+
+  message("Обновление сохранено");
+});
+
+/* Выдача ресурсов */
+
+$("grantBtn").onclick = () => run(async () => {
+  const key = $("grantType").value;
+
+  const amount = Number($("grantAmount").value);
+
+  const body = {
+    target_id: $("target").value
+      ? Number($("target").value)
+      : null,
+
+    amount
+  };
+
+  if (ores.includes(key)) {
+    body.ore = key;
+  } else {
+    body.case = key;
+  }
+
+  await api("/api/admin/grant", body);
+
+  message("Выдача выполнена");
+
+  await refresh();
+});
+
+/* Монстр */
+
+$("monsterBtn").onclick = () => run(async () => {
+  await api("/api/admin/monster", {
+    hp: 25
+  });
+
+  message("Монстр призван");
+
+  await refresh();
+});
+
+$("hitBtn").onclick = () => run(async () => {
+  const data = await api("/api/monster/hit", {});
+
+  $("monsterInfo").textContent =
+    `HP: ${data.hp}/25`;
+
+  message(
+    data.defeated
+      ? "Монстр побеждён"
+      : "Удар нанесён"
+  );
+});
+
+/* Запуск */
+
+run(async () => {
+  if (!initData) {
+    throw Error(
+      "Эту страницу нужно открыть через Telegram Mini App."
+    );
+  }
+
+  await refresh();
+});
+</script>
+
+</body>
+</html>
